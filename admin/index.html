@@ -1,1 +1,576 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REVANT | Admin Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#070b16;--panel:#0d1424;--panel2:#111c30;
+  --blue:#287bff;--cyan:#54c8ff;--white:#f5f8ff;
+  --muted:#929db1;--border:#202d43;--red:#ff5c70;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--white);
+font-family:Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#091120;border-right:1px solid var(--border);
+padding:25px 16px;position:fixed;inset:0 auto 0 0;z-index:5}
+.logo{font-size:25px;font-weight:900;letter-spacing:4px;
+padding:8px 12px 30px}
+.logo span{color:var(--blue)}
+.nav-label{color:var(--muted);font-size:10px;letter-spacing:2px;
+padding:15px 12px 8px}
+.nav button{width:100%;border:0;background:transparent;color:#aab7ca;
+padding:13px 14px;text-align:left;border-radius:9px;margin:3px 0}
+.nav button.active,.nav button:hover{background:#142747;color:white}
+.nav button.active{border-left:3px solid var(--blue)}
+.logout{position:absolute;bottom:22px;left:16px;right:16px;
+width:calc(100% - 32px);padding:12px;background:#241722;
+color:#ff8a9a;border:1px solid #492333;border-radius:9px}
+.main{margin-left:245px;width:calc(100% - 245px);padding:30px}
+.top{display:flex;justify-content:space-between;align-items:center;
+gap:15px;margin-bottom:30px}
+.top h1{font-size:25px;margin:0}
+.top p{color:var(--muted);font-size:13px;margin:7px 0 0}
+.status{font-size:12px;color:#62e6b1;background:#102b27;
+padding:8px 12px;border-radius:20px}
+.page{display:none}.page.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.card,.panel{background:var(--panel);border:1px solid var(--border);
+border-radius:13px;padding:20px}
+.card small{color:var(--muted)}
+.card strong{display:block;font-size:29px;margin-top:13px}
+.panel{margin-top:20px}
+.panel h3{margin:0 0 17px;font-size:16px}
+.section-head{display:flex;justify-content:space-between;
+align-items:center;gap:12px;margin-bottom:18px}
+.btn{background:var(--blue);color:white;border:0;border-radius:8px;
+padding:11px 16px;font-weight:600}
+.btn.secondary{background:#17243a;border:1px solid var(--border)}
+.btn.danger{background:#411b29;color:#ff9aaa}
+input,textarea,select{width:100%;padding:12px;margin:6px 0 14px;
+background:#080f1d;color:white;border:1px solid var(--border);
+border-radius:8px;outline:none}
+textarea{min-height:90px;resize:vertical}
+label{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:13px;border-bottom:1px solid var(--border);
+font-size:13px}
+th{color:var(--muted);font-weight:500}
+.table-wrap{overflow-x:auto}
+.badge{padding:5px 9px;border-radius:20px;background:#142747;
+font-size:11px;color:#8bbaff}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.form-grid .full{grid-column:1/-1}
+.modal{display:none;position:fixed;inset:0;background:#000b;
+z-index:10;align-items:center;justify-content:center;padding:15px}
+.modal.show{display:flex}
+.modal-box{width:100%;max-width:540px;max-height:90vh;overflow:auto;
+background:var(--panel);border:1px solid var(--border);
+padding:24px;border-radius:14px}
+.modal-head{display:flex;justify-content:space-between;align-items:center}
+.modal-head button{background:none;color:white;border:0;font-size:24px}
+.login-screen{min-height:100vh;display:flex;align-items:center;
+justify-content:center;padding:20px}
+.login-box{width:100%;max-width:390px;background:var(--panel);
+border:1px solid var(--border);border-radius:16px;padding:30px}
+.login-box .logo{text-align:center;padding:5px 0 25px}
+.error{color:#ff8192;font-size:13px;min-height:20px}
+.empty{color:var(--muted);padding:20px 0;text-align:center}
+#app{display:none}
+@media(max-width:850px){
+.sidebar{width:190px}.main{margin-left:190px;width:calc(100% - 190px);
+padding:22px}.cards{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+.layout{display:block}.sidebar{position:relative;width:100%;height:auto;
+padding:12px;border-right:0;border-bottom:1px solid var(--border)}
+.logo{padding:5px 8px 12px;font-size:21px}
+.nav{display:flex;overflow-x:auto;gap:5px}
+.nav-label{display:none}.nav button{white-space:nowrap;width:auto;
+padding:10px;font-size:12px}
+.logout{position:static;width:100%;margin-top:8px}
+.main{margin:0;width:100%;padding:18px}
+.top h1{font-size:21px}.cards{gap:9px}
+.card{padding:14px}.card strong{font-size:23px}
+.form-grid{display:block}
+}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="login-screen">
+  <div class="login-box">
+    <div class="logo">REV<span>ANT</span></div>
+    <h2>Admin Login</h2>
+    <p style="color:var(--muted);font-size:13px">
+      Sign in to manage your REVANT platform.
+    </p>
+    <form id="loginForm">
+      <label>Email Address</label>
+      <input id="email" type="email" required placeholder="Admin email">
+      <label>Password</label>
+      <input id="password" type="password" required placeholder="Password">
+      <button class="btn" style="width:100%" id="loginBtn">Sign In</button>
+    </form>
+    <p class="error" id="loginError"></p>
+  </div>
+</div>
+
+<div id="app">
+<div class="layout">
+  <aside class="sidebar">
+    <div class="logo">REV<span>ANT</span></div>
+    <div class="nav-label">MAIN MENU</div>
+    <nav class="nav">
+      <button class="active" data-page="overview">◫ Overview</button>
+      <button data-page="events">▣ Events</button>
+      <button data-page="tickets">◈ Tickets</button>
+      <button data-page="bookings">▤ Bookings</button>
+      <button data-page="customers">♙ Customers</button>
+    </nav>
+    <div class="nav-label">SYSTEM</div>
+    <nav class="nav">
+      <button data-page="settings">⚙ Settings</button>
+    </nav>
+    <button class="logout" id="logoutBtn">↪ Sign Out</button>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div>
+        <h1 id="pageTitle">Overview</h1>
+        <p>REVANT Management System</p>
+      </div>
+      <span class="status">● ADMIN ACCESS</span>
+    </div>
+
+    <section class="page active" id="overview">
+      <div class="cards">
+        <div class="card"><small>Total Events</small><strong id="totalEvents">0</strong></div>
+        <div class="card"><small>Published Events</small><strong id="publishedEvents">0</strong></div>
+        <div class="card"><small>Total Bookings</small><strong id="totalBookings">0</strong></div>
+        <div class="card"><small>Customers</small><strong id="totalCustomers">0</strong></div>
+      </div>
+      <div class="panel">
+        <h3>Recent Bookings</h3>
+        <div id="recentBookings" class="empty">Loading...</div>
+      </div>
+    </section>
+
+    <section class="page" id="events">
+      <div class="panel">
+        <div class="section-head">
+          <h3>Manage Events</h3>
+          <button class="btn" id="addEventBtn">+ Add Event</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Event</th><th>Category</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="eventsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="tickets">
+      <div class="panel">
+        <div class="section-head">
+          <h3>Ticket Types</h3>
+          <button class="btn" id="addTicketBtn">+ Add Ticket</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ticket</th><th>Event</th><th>Price (LKR)</th><th>Quantity</th><th>Action</th></tr></thead>
+            <tbody id="ticketsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="bookings">
+      <div class="panel">
+        <h3>All Bookings</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Booking ID</th><th>Customer ID</th><th>Quantity</th><th>Total (LKR)</th><th>Status</th></tr></thead>
+            <tbody id="bookingsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="customers">
+      <div class="panel">
+        <h3>Customers</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Customer ID</th><th>Name</th><th>Role</th></tr></thead>
+            <tbody id="customersTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="settings">
+      <div class="panel">
+        <h3>System Information</h3>
+        <p style="color:var(--muted);font-size:13px">
+          REVANT Admin Dashboard V1
+        </p>
+        <p>Database: Supabase</p>
+        <p>Hosting: GitHub Pages</p>
+        <p>Access: Admin only</p>
+        <p id="adminEmail"></p>
+      </div>
+    </section>
+  </main>
+</div>
+</div>
+
+<div class="modal" id="eventModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="eventModalTitle">Add Event</h3>
+      <button data-close="eventModal">×</button>
+    </div>
+    <form id="eventForm">
+      <input type="hidden" id="eventId">
+      <label>Event Title</label>
+      <input id="eventTitle" required placeholder="Event name">
+      <label>Slug (unique web address)</label>
+      <input id="eventSlug" required placeholder="event-name">
+      <label>Description</label>
+      <textarea id="eventDescription" placeholder="Event description"></textarea>
+      <div class="form-grid">
+        <div>
+          <label>Category</label>
+          <input id="eventCategory" placeholder="Music">
+        </div>
+        <div>
+          <label>City</label>
+          <input id="eventCity" placeholder="Colombo">
+        </div>
+        <div>
+          <label>Venue</label>
+          <input id="eventVenue" placeholder="Venue">
+        </div>
+        <div>
+          <label>Event Date & Time</label>
+          <input id="eventDate" type="datetime-local" required>
+        </div>
+        <div class="full">
+          <label>Image URL</label>
+          <input id="eventImage" placeholder="https://...">
+        </div>
+        <div class="full">
+          <label>Status</label>
+          <select id="eventStatus">
+            <option value="draft">Draft</option>
+            <option value="published">Published</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn" type="submit" id="saveEventBtn">Save Event</button>
+      <p class="error" id="eventError"></p>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="ticketModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Add Ticket Type</h3>
+      <button data-close="ticketModal">×</button>
+    </div>
+    <form id="ticketForm">
+      <label>Select Event</label>
+      <select id="ticketEvent" required></select>
+      <label>Ticket Name</label>
+      <input id="ticketName" required placeholder="VIP / General">
+      <label>Price (LKR)</label>
+      <input id="ticketPrice" type="number" min="0" required>
+      <label>Quantity</label>
+      <input id="ticketQuantity" type="number" min="1" required>
+      <button class="btn" type="submit">Save Ticket</button>
+      <p class="error" id="ticketError"></p>
+    </form>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://qjdyhueomrpheksknbqt.supabase.co";
+const SUPABASE_KEY = "PASTE_YOUR_PUBLIC_ANON_OR_PUBLISHABLE_KEY_HERE";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let eventsCache = [];
+let ticketsCache = [];
+
+const $ = id => document.getElementById(id);
+const showError = (id, message) => $(id).textContent = message || "";
+
+function openModal(id){ $(id).classList.add("show"); }
+function closeModal(id){ $(id).classList.remove("show"); }
+
+document.querySelectorAll("[data-close]").forEach(btn=>{
+  btn.addEventListener("click",()=>closeModal(btn.dataset.close));
+});
+
+document.querySelectorAll(".nav button[data-page]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+    $(btn.dataset.page).classList.add("active");
+    $("pageTitle").textContent = btn.textContent.trim().replace(/^[^\w]+/,"");
+  });
+});
+
+async function checkAdmin(user){
+  const {data,error} = await db.from("profiles")
+    .select("role,full_name").eq("id",user.id).single();
+
+  if(error || !data || data.role !== "admin"){
+    await db.auth.signOut();
+    throw new Error("මෙම ගිණුමට Admin අවසර නැහැ.");
+  }
+  return data;
+}
+
+async function startDashboard(user){
+  currentUser = user;
+  $("loginScreen").style.display = "none";
+  $("app").style.display = "block";
+  $("adminEmail").textContent = "Signed in: " + user.email;
+  await loadAll();
+}
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const btn = $("loginBtn");
+  btn.disabled = true;
+  btn.textContent = "Signing in...";
+  showError("loginError","");
+  try{
+    const {data,error} = await db.auth.signInWithPassword({
+      email:$("email").value.trim(),
+      password:$("password").value
+    });
+    if(error) throw error;
+    await checkAdmin(data.user);
+    await startDashboard(data.user);
+  }catch(err){
+    showError("loginError",err.message || "Login failed.");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "Sign In";
+  }
+});
+
+$("logoutBtn").addEventListener("click",async()=>{
+  await db.auth.signOut();
+  location.reload();
+});
+
+async function loadAll(){
+  await Promise.all([
+    loadEvents(),loadTickets(),loadBookings(),loadCustomers()
+  ]);
+  updateOverview();
+}
+
+async function loadEvents(){
+  const {data,error} = await db.from("events")
+    .select("*").order("created_at",{ascending:false});
+  if(error) return alert("Events: "+error.message);
+  eventsCache = data || [];
+  $("eventsTable").innerHTML = eventsCache.map(e=>`
+    <tr>
+      <td>${esc(e.title)}</td>
+      <td>${esc(e.category || "-")}</td>
+      <td>${e.event_date ? new Date(e.event_date).toLocaleDateString() : "-"}</td>
+      <td><span class="badge">${esc(e.status)}</span></td>
+      <td>
+        <button class="btn secondary" onclick="editEvent('${e.id}')">Edit</button>
+        <button class="btn danger" onclick="deleteEvent('${e.id}')">Delete</button>
+      </td>
+    </tr>`).join("") || `<tr><td colspan="5">No events yet.</td></tr>`;
+  $("ticketEvent").innerHTML = eventsCache.map(e=>
+    `<option value="${e.id}">${esc(e.title)}</option>`).join("");
+}
+
+function esc(value){
+  return String(value ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+$("addEventBtn").addEventListener("click",()=>{
+  $("eventForm").reset();
+  $("eventId").value="";
+  $("eventModalTitle").textContent="Add Event";
+  showError("eventError","");
+  openModal("eventModal");
+});
+
+window.editEvent = id=>{
+  const e=eventsCache.find(x=>x.id===id);
+  if(!e) return;
+  $("eventId").value=e.id;
+  $("eventTitle").value=e.title || "";
+  $("eventSlug").value=e.slug || "";
+  $("eventDescription").value=e.description || "";
+  $("eventCategory").value=e.category || "";
+  $("eventCity").value=e.city || "";
+  $("eventVenue").value=e.venue || "";
+  $("eventImage").value=e.image_url || "";
+  $("eventStatus").value=e.status || "draft";
+  $("eventDate").value=e.event_date ? new Date(e.event_date).toISOString().slice(0,16) : "";
+  $("eventModalTitle").textContent="Edit Event";
+  showError("eventError","");
+  openModal("eventModal");
+};
+
+$("eventForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const id=$("eventId").value;
+  const payload={
+    title:$("eventTitle").value.trim(),
+    slug:$("eventSlug").value.trim(),
+    description:$("eventDescription").value.trim(),
+    category:$("eventCategory").value.trim(),
+    city:$("eventCity").value.trim(),
+    venue:$("eventVenue").value.trim(),
+    image_url:$("eventImage").value.trim(),
+    event_date:new Date($("eventDate").value).toISOString(),
+    status:$("eventStatus").value
+  };
+  const btn=$("saveEventBtn");
+  btn.disabled=true;
+  showError("eventError","");
+  try{
+    const result=id
+      ? await db.from("events").update(payload).eq("id",id)
+      : await db.from("events").insert(payload);
+    if(result.error) throw result.error;
+    closeModal("eventModal");
+    await loadAll();
+  }catch(err){showError("eventError",err.message);}
+  finally{btn.disabled=false;}
+});
+
+window.deleteEvent=async id=>{
+  if(!confirm("Delete this event?")) return;
+  const {error}=await db.from("events").delete().eq("id",id);
+  if(error) return alert(error.message);
+  await loadAll();
+};
+
+async function loadTickets(){
+  const {data,error}=await db.from("ticket_types")
+    .select("*,events(title)").order("created_at",{ascending:false});
+  if(error) return alert("Tickets: "+error.message);
+  ticketsCache=data || [];
+  $("ticketsTable").innerHTML=ticketsCache.map(t=>`
+    <tr>
+      <td>${esc(t.name)}</td>
+      <td>${esc(t.events?.title || "-")}</td>
+      <td>${Number(t.price).toLocaleString()}</td>
+      <td>${t.quantity}</td>
+      <td><button class="btn danger" onclick="deleteTicket('${t.id}')">Delete</button></td>
+    </tr>`).join("") || `<tr><td colspan="5">No tickets yet.</td></tr>`;
+}
+
+$("addTicketBtn").addEventListener("click",()=>{
+  if(!eventsCache.length) return alert("පළමුව Event එකක් Add කරන්න.");
+  $("ticketForm").reset();
+  openModal("ticketModal");
+});
+
+$("ticketForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  showError("ticketError","");
+  const payload={
+    event_id:$("ticketEvent").value,
+    name:$("ticketName").value.trim(),
+    price:Number($("ticketPrice").value),
+    quantity:Number($("ticketQuantity").value)
+  };
+  const {error}=await db.from("ticket_types").insert(payload);
+  if(error) return showError("ticketError",error.message);
+  closeModal("ticketModal");
+  await loadAll();
+});
+
+window.deleteTicket=async id=>{
+  if(!confirm("Delete this ticket type?")) return;
+  const {error}=await db.from("ticket_types").delete().eq("id",id);
+  if(error) return alert(error.message);
+  await loadAll();
+};
+
+async function loadBookings(){
+  const {data,error}=await db.from("bookings")
+    .select("*").order("created_at",{ascending:false});
+  if(error) return alert("Bookings: "+error.message);
+  const rows=data || [];
+  $("bookingsTable").innerHTML=rows.map(b=>`
+    <tr>
+      <td>${esc(b.id.slice(0,8))}</td>
+      <td>${esc(b.user_id || "Guest")}</td>
+      <td>${b.quantity}</td>
+      <td>${Number(b.total_amount).toLocaleString()}</td>
+      <td><span class="badge">${esc(b.status)}</span></td>
+    </tr>`).join("") || `<tr><td colspan="5">No bookings yet.</td></tr>`;
+  $("recentBookings").innerHTML=rows.slice(0,5).map(b=>
+    `<p style="font-size:13px;color:var(--muted)">
+    Booking ${esc(b.id.slice(0,8))} · ${esc(b.status)} · LKR ${Number(b.total_amount).toLocaleString()}
+    </p>`).join("") || "No bookings yet.";
+  $("totalBookings").textContent=rows.length;
+}
+
+async function loadCustomers(){
+  const {data,error}=await db.from("profiles")
+    .select("id,full_name,role").order("created_at",{ascending:false});
+  if(error) return alert("Customers: "+error.message);
+  const rows=data || [];
+  $("customersTable").innerHTML=rows.map(c=>`
+    <tr>
+      <td>${esc(c.id.slice(0,8))}</td>
+      <td>${esc(c.full_name || "-")}</td>
+      <td><span class="badge">${esc(c.role)}</span></td>
+    </tr>`).join("") || `<tr><td colspan="3">No customers yet.</td></tr>`;
+  $("totalCustomers").textContent=rows.filter(c=>c.role==="customer").length;
+}
+
+function updateOverview(){
+  $("totalEvents").textContent=eventsCache.length;
+  $("publishedEvents").textContent=eventsCache.filter(e=>e.status==="published").length;
+}
+
+(async()=>{
+  try{
+    const {data:{session},error}=await db.auth.getSession();
+    if(error) throw error;
+    if(session){
+      await checkAdmin(session.user);
+      await startDashboard(session.user);
+    }
+  }catch(err){
+    showError("loginError",err.message);
+    $("loginScreen").style.display="flex";
+    $("app").style.display="none";
+  }
+})();
+</script>
+</body>
+</html>
+
